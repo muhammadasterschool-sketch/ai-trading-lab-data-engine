@@ -14,7 +14,10 @@
     "data:forex:download": "node scripts/download-forex-data.mjs",
     "data:forex:audit": "node scripts/audit-forex-data.mjs",
     "test:forex:strategy": "bun scripts/test-ny-session-engulfing.ts",
-    "backtest:forex:ny": "bun scripts/run-ny-session-engulfing-backtest.ts"
+    "backtest:forex:ny": "bun scripts/run-ny-session-engulfing-backtest.ts",
+    "data:gold:download": "node scripts/download-gold-data.mjs",
+    "data:gold:audit": "node scripts/audit-gold-data.mjs",
+    "backtest:gold:ny": "bun scripts/run-ny-session-engulfing-gold.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
