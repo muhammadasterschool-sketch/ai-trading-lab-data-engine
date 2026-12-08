@@ -8,10 +8,10 @@ import {
 
 function makeDay(date: string, offset: '-05:00' | '-04:00'): ForexBar[] {
   const bars: ForexBar[] = []
-  // 04:30–07:45 NY: 14 completed pre-session M15 bars.
-  for (let i = 0; i < 14; i++) {
-    const minute = 30 + i * 15
-    const hour = 4 + Math.floor(minute / 60)
+  // 01:30–07:45 NY: 26 completed pre-session M15 bars (warm-up + trend window).
+  for (let i = 0; i < 26; i++) {
+    const minute = 90 + i * 15
+    const hour = Math.floor(minute / 60)
     const minuteOfHour = minute % 60
     const hhmm = `${String(hour).padStart(2, '0')}:${String(minuteOfHour).padStart(2, '0')}`
     const ts = Date.parse(`${date}T${hhmm}:00${offset}`)
