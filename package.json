@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "data:forex:download": "node scripts/download-forex-data.mjs",
-    "data:forex:audit": "node scripts/audit-forex-data.mjs"
+    "data:forex:audit": "node scripts/audit-forex-data.mjs",
+    "test:forex:strategy": "bun scripts/test-ny-session-engulfing.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
