@@ -1,3 +1,4 @@
+// XAUUSD uses $0.01 pip sizing and 100 troy ounces per standard lot.
 #!/usr/bin/env node
 import { createReadStream, mkdirSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
