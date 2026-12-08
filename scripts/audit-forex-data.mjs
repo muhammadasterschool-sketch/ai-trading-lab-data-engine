@@ -66,17 +66,47 @@ async function comparePair(symbol) {
   const bid = readBars(bidPath)[Symbol.asyncIterator]()
   const ask = readBars(askPath)[Symbol.asyncIterator]()
   let b = await bid.next(), a = await ask.next()
-  let compared = 0, timestampMismatches = 0, crossedOpen = 0, crossedClose = 0
+  let compared = 0, bidOnly = 0, askOnly = 0, crossedOpen = 0, crossedClose = 0
+
+  // Merge the two timestamp-ordered streams. Never compare different minutes
+  // by array index: one missing quote must not shift every later comparison.
   while (!b.done && !a.done) {
+    if (b.value.ts < a.value.ts) {
+      bidOnly++
+      b = await bid.next()
+      continue
+    }
+    if (a.value.ts < b.value.ts) {
+      askOnly++
+      a = await ask.next()
+      continue
+    }
+
     compared++
-    if (b.value.ts !== a.value.ts) timestampMismatches++
     if (a.value.open < b.value.open) crossedOpen++
     if (a.value.close < b.value.close) crossedClose++
     b = await bid.next()
     a = await ask.next()
   }
-  if (!b.done || !a.done) timestampMismatches++
-  return { symbol, compared, timestampMismatches, crossedOpen, crossedClose }
+
+  while (!b.done) {
+    bidOnly++
+    b = await bid.next()
+  }
+  while (!a.done) {
+    askOnly++
+    a = await ask.next()
+  }
+
+  return {
+    symbol,
+    compared,
+    bidOnly,
+    askOnly,
+    timestampMismatches: bidOnly + askOnly,
+    crossedOpen,
+    crossedClose,
+  }
 }
 
 for (const [, name] of specs) await access(resolve(dir, name))
