@@ -142,10 +142,11 @@ export function findNyEngulfingSignals(
     // Need a complete three-hour pre-session trend window and ATR history.
     const firstIndex = sessionBars[0]?.index
     // Missing the exact 08:00 bar or any of the first three M15 bars invalidates this session day.
-    if (firstIndex === undefined || sessionBars[0].barNumber !== 1 || firstIndex < params.trendLookbackBars + 14) continue
+    const requiredPriorBars = Math.max(params.trendLookbackBars, 15)
+    if (firstIndex === undefined || sessionBars[0].barNumber !== 1 || firstIndex < requiredPriorBars) continue
     if (sessionBars.length !== 3 || sessionBars.some((item, n) => item.barNumber !== n + 1)) continue
     if (sessionBars.some((item, n) => n > 0 && bars[item.index].ts - bars[sessionBars[n - 1].index].ts !== 15 * 60_000)) continue
-    const warmupStart = firstIndex - params.trendLookbackBars - 14
+    const warmupStart = firstIndex - requiredPriorBars
     let preSessionWindowComplete = true
     for (let i = warmupStart + 1; i < firstIndex; i++) {
       if (bars[i].ts - bars[i - 1].ts !== 15 * 60_000) {
