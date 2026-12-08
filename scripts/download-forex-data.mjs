@@ -48,6 +48,7 @@ for (const job of jobs) {
     '--batch-pause', '2000',
     '--retries', '3',
     '--cache',
+    '--flats', // keep timestamp grids aligned; inactive-session flat bars cannot create a signal
   ]
   const result = spawnSync('npx', args, {
     stdio: 'inherit',
