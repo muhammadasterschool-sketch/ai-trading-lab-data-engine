@@ -25,6 +25,26 @@ async function loadM1(path: string): Promise<ForexM1Bar[]> {
   return bars
 }
 
+/** Keep only exact bid/ask timestamp intersections; never pair different minutes by row index. */
+function alignBidAsk(bid: ForexM1Bar[], ask: ForexM1Bar[]) {
+  const alignedBid: ForexM1Bar[] = []
+  const alignedAsk: ForexM1Bar[] = []
+  let i = 0, j = 0, bidOnly = 0, askOnly = 0
+  while (i < bid.length && j < ask.length) {
+    if (bid[i].ts < ask[j].ts) { bidOnly++; i++; continue }
+    if (ask[j].ts < bid[i].ts) { askOnly++; j++; continue }
+    alignedBid.push(bid[i])
+    alignedAsk.push(ask[j])
+    i++; j++
+  }
+  bidOnly += bid.length - i
+  askOnly += ask.length - j
+  if (bidOnly + askOnly > 10) {
+    throw new Error(`Too many unmatched bid/ask M1 rows: bidOnly=${bidOnly}, askOnly=${askOnly}`)
+  }
+  return { bid: alignedBid, ask: alignedAsk, bidOnly, askOnly }
+}
+
 async function loadNewsDates(path: string): Promise<Set<string>> {
   const dates = new Set<string>()
   const input = createInterface({ input: createReadStream(path), crlfDelay: Infinity })
@@ -70,7 +90,11 @@ for (const symbol of ['eurusd', 'gbpusd'] as const) {
   const bidPath = resolve(dataDir, `${symbol}-m1-bid-${from}-${to}.csv`)
   const askPath = resolve(dataDir, `${symbol}-m1-ask-${from}-${to}.csv`)
   console.log(`[forex-backtest] Loading ${symbol.toUpperCase()} bid/ask M1 files...`)
-  const [bid, ask] = await Promise.all([loadM1(bidPath), loadM1(askPath)])
+  const [rawBid, rawAsk] = await Promise.all([loadM1(bidPath), loadM1(askPath)])
+  const aligned = alignBidAsk(rawBid, rawAsk)
+  const bid = aligned.bid
+  const ask = aligned.ask
+  console.log(`[forex-backtest] ${symbol.toUpperCase()} aligned ${bid.length} minutes; excluded orphan quotes bid=${aligned.bidOnly}, ask=${aligned.askOnly}`)
   const result = runNyEngulfingForexBacktest(symbol.toUpperCase() as 'EURUSD' | 'GBPUSD', bid, ask, {
     startingEquity: 100_000,
     riskPerTrade: 0.01,
@@ -95,7 +119,12 @@ for (const symbol of ['eurusd', 'gbpusd'] as const) {
       month, trades: v.trades, netPnlUsd: v.netPnlUsd,
       winRate: v.wins / v.trades, expectancyR: v.totalR / v.trades,
     })),
-    data: { fromInclusive: from, toExclusive: to, bidRows: bid.length, askRows: ask.length },
+    data: {
+      fromInclusive: from, toExclusive: to,
+      rawBidRows: rawBid.length, rawAskRows: rawAsk.length,
+      alignedRows: bid.length, excludedBidOnlyRows: aligned.bidOnly,
+      excludedAskOnlyRows: aligned.askOnly,
+    },
   })
 }
 
