@@ -9,7 +9,7 @@ import { resolve } from 'node:path'
 
 const from = process.env.GOLD_FROM ?? '2021-12-08'
 const to = process.env.GOLD_TO ?? '2026-12-08'
-if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from >= to) {
+if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from >= to) {
   throw new Error('GOLD_FROM and GOLD_TO must be YYYY-MM-DD dates with FROM < TO')
 }
 const outDir = resolve('data/forex/dukascopy')
