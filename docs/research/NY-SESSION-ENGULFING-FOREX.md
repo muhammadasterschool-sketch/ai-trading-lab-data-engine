@@ -48,6 +48,15 @@ bun run data:forex:audit
 
 The downloader invokes `dukascopy-node` through `npx`, caches completed batches and writes four files under `data/forex/dukascopy/`. Default date range is [2021-12-08, 2026-12-08), so it excludes the incomplete current day. The audit checks row structure, monotonic timestamps, duplicates, OHLC validity, bid/ask timestamp alignment and crossed open/close quotes. Gaps are reported for review rather than automatically rejected because FX weekends and market holidays naturally create gaps.
 
+Before the strategy backtest, create `data/forex/ny-major-news-dates.csv` with header `date,event` and one New York local calendar date per NFP, CPI and FOMC release day. The runner fails closed if this file is missing or empty. Once data and the event calendar are ready, run:
+
+```bash
+bun run test:forex:strategy
+bun run backtest:forex:ny
+```
+
+For a diagnostic run without the news exclusion only, set `ALLOW_MISSING_NEWS_CALENDAR=1`; the report will explicitly mark the filter as disabled. Do not treat that run as the final version of the user's rules.
+
 1. Acquire M1 bid and ask data for EUR/USD and GBP/USD from 2021-12-08 through 2026-12-07 (latest complete day; extend through 2026-12-08 only after that day is complete).
 2. Preserve raw source files, URL, retrieval timestamp, file hash, timezone, symbol and quote-side metadata.
 3. Validate timestamp ordering, duplicate ticks, missing intervals, crossed quotes (ask < bid), zero/negative prices, abnormal jumps and weekend/session boundaries.
@@ -74,7 +83,7 @@ The downloader invokes `dukascopy-node` through `npx`, caches completed batches 
 
 ## Current implementation boundary
 
-The branch currently contains a deterministic M15 signal detector and a target-from-actual-fill helper. It does **not** yet contain the historical downloader, tick-level execution simulator, broker-specific cost calibration, news-calendar archive, complete portfolio backtest, database/UI integration, or verified five-year results. No profitability claim is made.
+The branch currently contains a deterministic M15 signal detector, a resumable M1 bid/ask downloader, a streaming data audit, a single-pair M1 bid/ask backtest runner, and basic DST/signal tests. It does **not** yet contain tick-exact execution, a sourced NFP/CPI/FOMC date archive, broker-specific commission calibration, combined shared-equity portfolio accounting, full walk-forward/parameter-sensitivity automation, database/UI integration, or verified five-year results. No profitability claim is made.
 
 ## Acceptance gates before algo deployment
 
