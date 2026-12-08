@@ -1,0 +1,61 @@
+name: NY session forex five-year backtest
+
+on:
+  push:
+    branches:
+      - research/ny-session-engulfing-forex
+    paths:
+      - ".github/workflows/ny-forex-five-year-backtest.yml"
+      - "scripts/**"
+      - "src/lib/engine/forex-ny-backtest.ts"
+      - "src/lib/engine/strategies/ny-session-engulfing.ts"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  five-year-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/ny-session-engulfing-forex
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install project dependencies
+        run: bun install --no-save
+
+      - name: Run strategy unit tests
+        run: bun run test:forex:strategy
+
+      - name: Download five years of Dukascopy M1 bid/ask data
+        run: bun run data:forex:download
+
+      - name: Audit downloaded data
+        run: bun run data:forex:audit
+
+      - name: Run clearly-labelled diagnostic backtest (news calendar not yet supplied)
+        env:
+          ALLOW_MISSING_NEWS_CALENDAR: "1"
+          FOREX_SLIPPAGE_PIPS_PER_SIDE: "0.1"
+          FOREX_COMMISSION_PER_LOT_SIDE: "0"
+        run: bun run backtest:forex:ny
+
+      - name: Upload backtest report and audit inputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ny-session-engulfing-five-year-report
+          path: |
+            reports/forex/ny-session-engulfing-5y.json
+            data/forex/dukascopy/*.csv
+          if-no-files-found: warn
+          retention-days: 14
