@@ -138,7 +138,7 @@ const report = {
   instrumentConvention: { pipSizeUsd: 0.01, minimumPriceStepUsd: 0.001, contractSizeTroyOuncesPerStandardLot: 100 },
   status: 'COMPUTED_FROM_M1_BID_ASK',
   executionModel: 'Next M1 bar open; bid/ask side OHLC; stop-first if stop and target are both touched in one minute; not tick-exact.',
-  accountAssumption: 'USD-denominated account; 100,000 USD starting equity; 100 troy ounces per standard lot.'
+  accountAssumption: 'USD-denominated account; 100,000 USD starting equity; 100 troy ounces per standard lot.',
   config: {
     fromInclusive: from, toExclusive: to, riskPerTrade: 0.01,
     commissionPerLotPerSide, slippagePipsPerSide,
