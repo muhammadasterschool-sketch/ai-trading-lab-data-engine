@@ -132,7 +132,8 @@ export function runNyEngulfingForexBacktest(
   if (bidM1.length !== askM1.length) throw new Error('Bid/ask M1 row counts differ')
   for (let i = 0; i < bidM1.length; i++) {
     if (bidM1[i].ts !== askM1[i].ts) throw new Error(`Bid/ask timestamp mismatch at row ${i}`)
-    if (askM1[i].open < bidM1[i].open || askM1[i].close < bidM1[i].close) {
+    if (askM1[i].open < bidM1[i].open || askM1[i].high < bidM1[i].high ||
+        askM1[i].low < bidM1[i].low || askM1[i].close < bidM1[i].close) {
       throw new Error(`Crossed bid/ask quote at ${new Date(bidM1[i].ts).toISOString()}`)
     }
   }
@@ -175,6 +176,7 @@ export function runNyEngulfingForexBacktest(
     const stopDistance = signal.side === 'BUY' ? entryPrice - stopPrice : stopPrice - entryPrice
     if (!(stopDistance > 0) || !Number.isFinite(stopDistance)) continue
 
+    if (equity <= 0) break
     const riskUsd = equity * riskPerTrade
     // EUR/USD and GBP/USD quote in USD; for a USD-denominated account,
     // one price unit per one base unit equals one USD.
@@ -265,7 +267,7 @@ export function runNyEngulfingForexBacktest(
     metrics: {
       tradeCount: trades.length,
       winRate: trades.length ? wins.length / trades.length : 0,
-      profitFactor: grossLossUsd > 0 ? grossProfitUsd / grossLossUsd : grossProfitUsd > 0 ? Infinity : 0,
+      profitFactor: grossLossUsd > 0 ? grossProfitUsd / grossLossUsd : grossProfitUsd > 0 ? 99 : 0,
       expectancyR: trades.length ? trades.reduce((sum, t) => sum + t.pnlR, 0) / trades.length : 0,
       maxDrawdown: maxDrawdown(equityCurve),
       grossProfitUsd, grossLossUsd, totalCommissionUsd, totalNetPnlUsd,
