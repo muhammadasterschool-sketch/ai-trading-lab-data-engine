@@ -144,7 +144,7 @@ export function findNyEngulfingSignals(
     // Missing the exact 08:00 bar or any of the first three M15 bars invalidates this session day.
     const requiredPriorBars = Math.max(params.trendLookbackBars, 15)
     if (firstIndex === undefined || sessionBars[0].barNumber !== 1 || firstIndex < requiredPriorBars) continue
-    if (sessionBars.length !== 3 || sessionBars.some((item, n) => item.barNumber !== n + 1)) continue
+    if (sessionBars.length < 2 || sessionBars.some((item, n) => item.barNumber !== n + 1)) continue
     if (sessionBars.some((item, n) => n > 0 && bars[item.index].ts - bars[sessionBars[n - 1].index].ts !== 15 * 60_000)) continue
     const warmupStart = firstIndex - requiredPriorBars
     let preSessionWindowComplete = true
