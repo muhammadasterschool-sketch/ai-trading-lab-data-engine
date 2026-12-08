@@ -37,9 +37,18 @@ The initial implementation uses a 0.0001 pip size for both pairs. The executable
 
 ## Data and execution requirements
 
-Preferred source: Dukascopy historical bid/ask tick data. The official JForex documentation exposes historical bars and ticks; the Dukascopy FAQ notes that native stored time periods include ticks, M1, H1 and D1, with other periods calculated from these. Therefore:
+Primary historical source: Dukascopy M1 bid/ask candles for EUR/USD and GBP/USD. The repository now includes a resumable downloader and streaming audit. Dukascopy's published data tooling documents M1 candles and tick quotes with UTC millisecond timestamps. For the first five-year pass, M1 bid/ask OHLC is the practical execution dataset; it models the next minute's opening quote and uses conservative stop-first handling when an M1 bar touches both stop and target. This is an approximation, not tick-perfect execution. If the baseline survives, re-run the candidate trades against tick history for fill and intrabar sequencing validation.
 
-1. Acquire ticks or M1 bid/ask data for EUR/USD and GBP/USD from 2021-12-08 through 2026-12-07 (latest complete day; extend through 2026-12-08 only after that day is complete).
+Run from the repository root:
+
+```bash
+bun run data:forex:download
+bun run data:forex:audit
+```
+
+The downloader invokes `dukascopy-node` through `npx`, caches completed batches and writes four files under `data/forex/dukascopy/`. Default date range is [2021-12-08, 2026-12-08), so it excludes the incomplete current day. The audit checks row structure, monotonic timestamps, duplicates, OHLC validity, bid/ask timestamp alignment and crossed open/close quotes. Gaps are reported for review rather than automatically rejected because FX weekends and market holidays naturally create gaps.
+
+1. Acquire M1 bid and ask data for EUR/USD and GBP/USD from 2021-12-08 through 2026-12-07 (latest complete day; extend through 2026-12-08 only after that day is complete).
 2. Preserve raw source files, URL, retrieval timestamp, file hash, timezone, symbol and quote-side metadata.
 3. Validate timestamp ordering, duplicate ticks, missing intervals, crossed quotes (ask < bid), zero/negative prices, abnormal jumps and weekend/session boundaries.
 4. Construct M15 signal bars consistently from UTC data, then convert timestamps using the IANA `America/New_York` timezone. Do not use a fixed UTC offset.
