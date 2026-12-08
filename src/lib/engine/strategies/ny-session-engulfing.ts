@@ -127,8 +127,7 @@ export function findNyEngulfingSignals(
 
   for (let i = 0; i < bars.length; i++) {
     const local = nyParts(bars[i].ts)
-    if (local.hour < params.sessionHourNY ||
-        (local.hour === params.sessionHourNY && local.minute < 0)) continue
+    if (local.hour < params.sessionHourNY) continue
     const minuteOfDay = local.hour * 60 + local.minute
     const startMinute = params.sessionHourNY * 60
     const offset = minuteOfDay - startMinute
@@ -142,7 +141,10 @@ export function findNyEngulfingSignals(
   for (const [date, sessionBars] of byDate) {
     // Need a complete three-hour pre-session trend window and ATR history.
     const firstIndex = sessionBars[0]?.index
-    if (firstIndex === undefined || firstIndex < params.trendLookbackBars + 14) continue
+    // Missing the exact 08:00 bar or any of the first three M15 bars invalidates this session day.
+    if (firstIndex === undefined || sessionBars[0].barNumber !== 1 || firstIndex < params.trendLookbackBars + 14) continue
+    if (sessionBars.length !== 3 || sessionBars.some((item, n) => item.barNumber !== n + 1)) continue
+    if (sessionBars.some((item, n) => n > 0 && bars[item.index].ts - bars[sessionBars[n - 1].index].ts !== 15 * 60_000)) continue
     const trendStartIndex = firstIndex - params.trendLookbackBars
     const trendStart = bars[trendStartIndex].open
     const trendEnd = bars[firstIndex - 1].close
@@ -196,7 +198,8 @@ export function findNyEngulfingSignals(
 
 /** Derive a 3R target from the actual executable entry fill, not signal close. */
 export function targetFromFill(signal: NyEngulfingSignal, executableEntry: number): number {
-  const risk = Math.abs(executableEntry - signal.stopPrice)
+  const risk = signal.side === 'BUY' ? executableEntry - signal.stopPrice : signal.stopPrice - executableEntry
+  if (!Number.isFinite(risk) || risk <= 0) throw new Error('Invalid executable fill: stop is not on the protective side of entry')
   return signal.side === 'BUY'
     ? executableEntry + risk * signal.rewardRisk
     : executableEntry - risk * signal.rewardRisk
